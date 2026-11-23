@@ -1,0 +1,13 @@
+# Extend gitleaks defaults with project-specific secret shapes
+[extend]
+useDefault = true
+
+[[rules]]
+id = "discord-token"
+description = "Discord bot/user token"
+regex = '''[MN][A-Za-z\d]{23,}\.[\w-]{6}\.[\w-]{25,}'''
+
+[[rules]]
+id = "fish-hardcoded-secret"
+description = "Hardcoded token/key assignment in fish shell config"
+regex = '''set\s+-[a-zA-Z]+\s+[A-Z_]*(TOKEN|KEY|SECRET|PASSWORD)[A-Z_]*\s+["'][^\s"']{16,}["']'''

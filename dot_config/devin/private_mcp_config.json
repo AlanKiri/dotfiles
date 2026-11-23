@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "devin/cloudflare-docs": {
+      "disabled": true,
+      "registry": "devin/cloudflare-docs",
+      "url": "https://docs.mcp.cloudflare.com/mcp"
+    },
+    "discord": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@pasympa/discord-mcp"
+      ],
+      "env": {
+        "DISCORD_TOKEN": "${env:DISCORD_TOKEN}"
+      }
+    },
+    "blender": {
+      "command": "uvx",
+      "args": [
+        "mcp-for-blender"
+      ],
+      "transport": "stdio"
+    },
+    "1password": {
+      "command": "1password-mcp"
+    }
+  }
+}

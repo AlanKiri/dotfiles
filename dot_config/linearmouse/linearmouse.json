@@ -1,0 +1,104 @@
+{
+  "$schema" : "https:\/\/schema.linearmouse.app\/0.10.2",
+  "schemes" : [
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0x183a",
+          "productName" : "SteelSeries Aerox 3 Wireless",
+          "vendorID" : "0x1038"
+        }
+      },
+      "pointer" : {
+        "acceleration" : 0.8847,
+        "disableAcceleration" : true,
+        "redirectsToScroll" : false,
+        "speed" : 0.1323
+      },
+      "scrolling" : {
+        "acceleration" : {
+          "vertical" : 1.47
+        },
+        "modifiers" : {
+          "vertical" : {
+            "command" : {
+              "type" : "zoom"
+            },
+            "shift" : {
+              "type" : "preventDefault"
+            }
+          }
+        },
+        "reverse" : {
+          "vertical" : true
+        }
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0x1838",
+          "productName" : "SteelSeries Aerox 3 Wireless",
+          "vendorID" : "0x1038"
+        }
+      },
+      "pointer" : {
+        "acceleration" : 0.75,
+        "disableAcceleration" : true,
+        "speed" : 0.0699
+      },
+      "scrolling" : {
+        "acceleration" : {
+          "vertical" : 1
+        },
+        "distance" : {
+          "vertical" : 7
+        },
+        "reverse" : {
+          "horizontal" : false,
+          "vertical" : true
+        },
+        "speed" : {
+          "vertical" : 0
+        }
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0x1832",
+          "productName" : "SteelSeries Sensei Ten",
+          "vendorID" : "0x1038"
+        }
+      },
+      "scrolling" : {
+        "reverse" : {
+          "vertical" : true
+        }
+      }
+    },
+    {
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0x183a",
+          "productName" : "Aerox 3 WL",
+          "vendorID" : "0x111"
+        }
+      },
+      "pointer" : {
+        "disableAcceleration" : false,
+        "redirectsToScroll" : false,
+        "speed" : 0.0841
+      },
+      "scrolling" : {
+        "reverse" : {
+          "vertical" : true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# remove-skill <name> [--force] — remove a custom skill: deletes
+# custom-agent-skills/<name>/, the ~/.agents/skills/<name> symlink, and its
+# chezmoi symlink entry. Refuses upstream skills and uncommitted work.
+set -euo pipefail
+
+REQUIRED_ARGS=("skill-name")
+REQUIRED_ENV_VARS=()
+REQUIRED_PROGRAMS=("git")
+
+usage() {
+	cat <<'EOF'
+Usage: remove-skill <skill-name> [--force]
+
+Required arguments:
+  skill-name   kebab-case name of a CUSTOM skill
+
+Options:
+  --force      delete even if the skill has uncommitted changes
+
+Safety: refuses to touch real directories in ~/.agents/skills/ —
+those belong to `npx skills` upstream packs, not this repo.
+EOF
+}
+
+check_requirements() {
+	local -r provided_arg_count=$1
+	local missing=0
+
+	if [ "$provided_arg_count" -lt "${#REQUIRED_ARGS[@]}" ]; then
+		printf 'Error: Expected %s argument (%s) but received %s.\n' \
+			"${#REQUIRED_ARGS[@]}" "${REQUIRED_ARGS[*]}" "$provided_arg_count" >&2
+		missing=1
+	fi
+
+	local env_var
+	if [ "${#REQUIRED_ENV_VARS[@]}" -gt 0 ]; then
+	for env_var in "${REQUIRED_ENV_VARS[@]}"; do
+		if [ -z "${!env_var:-}" ]; then
+			printf 'Error: Missing required environment variable %s. Please set it before rerunning.\n' "$env_var" >&2
+			missing=1
+		fi
+	done
+	fi
+
+	local program
+	for program in "${REQUIRED_PROGRAMS[@]}"; do
+		if ! command -v "$program" >/dev/null 2>&1; then
+			printf 'Error: Required program %s is not installed or not on PATH. Please install it first.\n' "$program" >&2
+			missing=1
+		fi
+	done
+
+	if [ "$missing" -ne 0 ]; then
+		printf '\n' >&2
+		usage >&2
+		return 1
+	fi
+}
+
+main() {
+	local name="" force=0 arg
+	for arg in "$@"; do
+		case "$arg" in
+		--force) force=1 ;;
+		*) name="$arg" ;;
+		esac
+	done
+
+	check_requirements "$#" || exit 1
+	if ! printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$'; then
+		printf 'Error: skill name must be kebab-case (lowercase letters, digits, dashes): %s\n' "$name" >&2
+		exit 1
+	fi
+
+	local dotfiles_dir custom_dir link tmpl
+	dotfiles_dir="$(cd "$(dirname "$0")/../.." && pwd)"
+	custom_dir="$dotfiles_dir/custom-agent-skills/$name"
+	link="$HOME/.agents/skills/$name"
+	tmpl="$dotfiles_dir/dot_agents/skills/symlink_$name.tmpl"
+
+	if [ -d "$link" ] && [ ! -L "$link" ]; then
+		printf 'Error: %s is a real directory (upstream skill) — refusing to delete.\n' "$link" >&2
+		printf 'Upstream skills are removed with: npx skills remove %s -g\n' "$name" >&2
+		exit 1
+	fi
+	if [ ! -d "$custom_dir" ]; then
+		printf 'Error: no custom skill at %s\n' "$custom_dir" >&2
+		exit 1
+	fi
+	if [ "$force" -eq 0 ] && [ -n "$(git -C "$dotfiles_dir" status --porcelain -- "custom-agent-skills/$name")" ]; then
+		printf 'Error: custom-agent-skills/%s has uncommitted changes. Commit first or pass --force.\n' "$name" >&2
+		exit 1
+	fi
+
+	if [ -L "$link" ]; then
+		rm "$link"
+	fi
+	rm -rf "$custom_dir"
+	if [ -f "$tmpl" ]; then
+		git -C "$dotfiles_dir" rm -q "$tmpl" 2>/dev/null || rm -f "$tmpl"
+	fi
+
+	printf 'Removed %s (skill dir, symlink, and chezmoi entry).\n' "$name"
+}
+
+main "$@"

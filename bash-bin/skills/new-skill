@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# new-skill <name> — create a custom agent skill under custom-agent-skills/,
+# link it into ~/.agents/skills/, and register the link with chezmoi.
+set -euo pipefail
+
+REQUIRED_ARGS=("skill-name")
+REQUIRED_ENV_VARS=()
+REQUIRED_PROGRAMS=("git")
+
+usage() {
+	cat <<'EOF'
+Usage: new-skill <skill-name>
+
+Required arguments:
+  skill-name   kebab-case name for the skill (e.g. my-cool-skill)
+
+Creates:
+  custom-agent-skills/<name>/SKILL.md              skill stub (tracked)
+  ~/.agents/skills/<name>                    symlink -> custom-agent-skills/<name>
+  dot_agents/skills/symlink_<name>.tmpl      chezmoi entry recreating the link
+
+Afterwards: edit the SKILL.md, then commit the new files.
+EOF
+}
+
+check_requirements() {
+	local -r provided_arg_count=$1
+	local missing=0
+
+	if [ "$provided_arg_count" -lt "${#REQUIRED_ARGS[@]}" ]; then
+		printf 'Error: Expected %s argument (%s) but received %s.\n' \
+			"${#REQUIRED_ARGS[@]}" "${REQUIRED_ARGS[*]}" "$provided_arg_count" >&2
+		missing=1
+	fi
+
+	local env_var
+	if [ "${#REQUIRED_ENV_VARS[@]}" -gt 0 ]; then
+	for env_var in "${REQUIRED_ENV_VARS[@]}"; do
+		if [ -z "${!env_var:-}" ]; then
+			printf 'Error: Missing required environment variable %s. Please set it before rerunning.\n' "$env_var" >&2
+			missing=1
+		fi
+	done
+	fi
+
+	local program
+	for program in "${REQUIRED_PROGRAMS[@]}"; do
+		if ! command -v "$program" >/dev/null 2>&1; then
+			printf 'Error: Required program %s is not installed or not on PATH. Please install it first.\n' "$program" >&2
+			missing=1
+		fi
+	done
+
+	if [ "$missing" -ne 0 ]; then
+		printf '\n' >&2
+		usage >&2
+		return 1
+	fi
+}
+
+main() {
+	check_requirements "$#" || exit 1
+
+	local name="$1"
+	if ! printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$'; then
+		printf 'Error: skill name must be kebab-case (lowercase letters, digits, dashes): %s\n' "$name" >&2
+		exit 1
+	fi
+
+	local dotfiles_dir custom_dir skills_dir
+	dotfiles_dir="$(cd "$(dirname "$0")/../.." && pwd)"
+	custom_dir="$dotfiles_dir/custom-agent-skills/$name"
+	skills_dir="$HOME/.agents/skills"
+
+	if [ -e "$custom_dir" ]; then
+		printf 'Error: custom skill already exists: %s\n' "$custom_dir" >&2
+		exit 1
+	fi
+	if [ -e "$skills_dir/$name" ] || [ -L "$skills_dir/$name" ]; then
+		printf 'Error: %s already exists in %s\n' "$name" "$skills_dir" >&2
+		exit 1
+	fi
+
+	mkdir -p "$custom_dir"
+	cat >"$custom_dir/SKILL.md" <<EOF
+---
+name: $name
+description: TODO — what this skill does and when to use it.
+---
+
+# $name
+
+TODO — instructions for the agent.
+EOF
+
+	mkdir -p "$skills_dir"
+	ln -s "$custom_dir" "$skills_dir/$name"
+	printf '{{ .chezmoi.sourceDir }}/custom-agent-skills/%s\n' "$name" \
+		>"$dotfiles_dir/dot_agents/skills/symlink_$name.tmpl"
+
+	printf 'Created %s\n' "$custom_dir"
+	printf 'Linked  %s -> %s\n' "$skills_dir/$name" "$custom_dir"
+	printf 'Next:   edit SKILL.md, then git add custom-agent-skills/%s dot_agents/skills/symlink_%s.tmpl\n' "$name" "$name"
+}
+
+main "$@"

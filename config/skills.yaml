@@ -1,0 +1,12 @@
+# Editable values for install.sh / macos.sh — keep in sync when you
+# add or drop a skill pack or a macOS preference.
+
+# Upstream skill packs installed to ~/.agents/skills via `npx skills`.
+# select: "*" installs every skill in the repo; or list names to pick.
+# Custom skills live in dot_agents/skills/ and come from chezmoi instead.
+skills:
+  - source: addyosmani/agent-skills
+    select: "*"
+  - source: blader/humanizer
+  - source: thebpandey/write-like-a-human
+

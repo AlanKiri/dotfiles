@@ -1,0 +1,22 @@
+# macOS preferences applied by macos.sh (snapshot of actual machine
+# settings, read 2026-11-20). type: bool | int | string
+macos:
+  # Keyboard
+  - { domain: "-g", key: KeyRepeat, type: int, value: 2 }
+  - { domain: "-g", key: InitialKeyRepeat, type: int, value: 30 }
+  # Finder
+  - { domain: com.apple.finder, key: ShowPathbar, type: bool, value: true }
+  - { domain: com.apple.finder, key: ShowStatusBar, type: bool, value: true }
+  - { domain: com.apple.finder, key: FXPreferredViewStyle, type: string, value: Nlsv }
+  - { domain: com.apple.finder, key: AppleShowAllFiles, type: bool, value: true }
+  - { domain: com.apple.finder, key: FXDefaultSearchScope, type: string, value: SCcf }
+  # Dock
+  - { domain: com.apple.dock, key: tilesize, type: int, value: 48 }
+  - { domain: com.apple.dock, key: autohide, type: bool, value: true }
+  - { domain: com.apple.dock, key: show-recents, type: bool, value: false }
+  # Trackpad — tap to click (non-default)
+  - { domain: com.apple.AppleMultitouchTrackpad, key: Clicking, type: bool, value: true }
+  - { domain: com.apple.driver.AppleBluetoothMultitouch.trackpad, key: Clicking, type: bool, value: true }
+  # Misc
+  - { domain: NSGlobalDomain, key: NSNavPanelExpandedStateForSaveMode, type: bool, value: true }
+  - { domain: NSGlobalDomain, key: AppleInterfaceStyle, type: string, value: Dark }

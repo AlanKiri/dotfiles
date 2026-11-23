@@ -1,0 +1,27 @@
+[user]
+	name = Alan
+	email = alankiris@gmail.com
+[core]
+	autocrlf = input
+	editor = nvim
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+  side-by-side = true   # split view — great for wide terminals
+  line-numbers = true
+  syntax-theme = Dracula
+  hyperlinks = true      # clickable filenames in Kitty
+	dark = true
+[merge]
+	conflictStyle = zdiff3
+[diff]
+  colorMoved = default   # highlights moved code blocks distinctly
+	tool = nvimdiff
+[log]
+	decorate = full
+[difftool]
+	prompt = false
+[fetch]
+	prune = true

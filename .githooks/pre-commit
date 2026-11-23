@@ -1,0 +1,10 @@
+#!/bin/bash
+# pre-commit: block secrets + lint shell scripts
+set -euo pipefail
+
+gitleaks protect --staged --redact
+
+files=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.sh$|^install\.sh$|^macos\.sh$' || true)
+if [ -n "$files" ]; then
+  echo "$files" | xargs shellcheck
+fi

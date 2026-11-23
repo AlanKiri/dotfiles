@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# adopt-skill <name> — promote a draft at ~/.agents/skills/<name> into
+# custom-agent-skills/ (repo-tracked), replacing it with a chezmoi-managed
+# symlink. Drafts work fine untracked; adopt when one is a keeper.
+set -euo pipefail
+
+REQUIRED_ARGS=("skill-name")
+REQUIRED_ENV_VARS=()
+REQUIRED_PROGRAMS=("git" "python3")
+
+usage() {
+	cat <<'EOF'
+Usage: adopt-skill <skill-name>
+
+Required arguments:
+  skill-name   name of a DRAFT skill directory already sitting in
+               ~/.agents/skills/ (a real dir, untracked)
+
+Moves it to custom-agent-skills/<name>, swaps in a symlink at
+~/.agents/skills/<name>, and registers symlink_<name>.tmpl so
+chezmoi recreates the link on a fresh machine. Commit afterwards.
+
+Refuses: symlinks (already adopted), names in .skill-lock.json
+(upstream — remove those with `npx skills remove` instead).
+EOF
+}
+
+check_requirements() {
+	local -r provided_arg_count=$1
+	local missing=0
+
+	if [ "$provided_arg_count" -lt "${#REQUIRED_ARGS[@]}" ]; then
+		printf 'Error: Expected %s argument (%s) but received %s.\n' \
+			"${#REQUIRED_ARGS[@]}" "${REQUIRED_ARGS[*]}" "$provided_arg_count" >&2
+		missing=1
+	fi
+
+	local env_var
+	if [ "${#REQUIRED_ENV_VARS[@]}" -gt 0 ]; then
+		for env_var in "${REQUIRED_ENV_VARS[@]}"; do
+			if [ -z "${!env_var:-}" ]; then
+				printf 'Error: Missing required environment variable %s. Please set it before rerunning.\n' "$env_var" >&2
+				missing=1
+			fi
+		done
+	fi
+
+	local program
+	for program in "${REQUIRED_PROGRAMS[@]}"; do
+		if ! command -v "$program" >/dev/null 2>&1; then
+			printf 'Error: Required program %s is not installed or not on PATH. Please install it first.\n' "$program" >&2
+			missing=1
+		fi
+	done
+
+	if [ "$missing" -ne 0 ]; then
+		printf '\n' >&2
+		usage >&2
+		return 1
+	fi
+}
+
+main() {
+	check_requirements "$#" || exit 1
+
+	local name="$1"
+	if ! printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$'; then
+		printf 'Error: skill name must be kebab-case (lowercase letters, digits, dashes): %s\n' "$name" >&2
+		exit 1
+	fi
+
+	local dotfiles_dir draft custom_dir lock
+	dotfiles_dir="$(cd "$(dirname "$0")/../.." && pwd)"
+	draft="$HOME/.agents/skills/$name"
+	custom_dir="$dotfiles_dir/custom-agent-skills/$name"
+	lock="$HOME/.agents/.skill-lock.json"
+
+	if [ ! -e "$draft" ]; then
+		printf 'Error: nothing at %s\n' "$draft" >&2
+		exit 1
+	fi
+	if [ -L "$draft" ]; then
+		printf 'Error: %s is already a symlink — already adopted or externally linked.\n' "$draft" >&2
+		exit 1
+	fi
+	if [ -e "$custom_dir" ]; then
+		printf 'Error: custom skill already exists: %s\n' "$custom_dir" >&2
+		exit 1
+	fi
+	if [ -f "$lock" ] && python3 -c '
+import json, sys
+sys.exit(0 if sys.argv[1] in json.load(open(sys.argv[2])).get("skills", {}) else 1)' "$name" "$lock"; then
+		printf 'Error: %s is an upstream skill (present in .skill-lock.json).\n' "$name" >&2
+		printf 'Remove it with: npx skills remove %s -g\n' "$name" >&2
+		exit 1
+	fi
+
+	mv "$draft" "$custom_dir"
+	ln -s "$custom_dir" "$draft"
+	printf '{{ .chezmoi.sourceDir }}/custom-agent-skills/%s\n' "$name" \
+		>"$dotfiles_dir/dot_agents/skills/symlink_$name.tmpl"
+
+	printf 'Adopted %s -> %s\n' "$draft" "$custom_dir"
+	printf 'Next: git add custom-agent-skills/%s dot_agents/skills/symlink_%s.tmpl\n' "$name" "$name"
+}
+
+main "$@"

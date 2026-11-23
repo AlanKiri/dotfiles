@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "devin": {
+    "org_id": "org-bf1ce47150784b19b6871ad60ef27669"
+  },
+  "shell": {
+    "setup_complete": true
+  },
+  "theme_mode": "dark",
+  "agent": {
+    "model": "swe-2-flash-medium",
+    "preferred_family_models": {
+      "glm-5-3": "glm-5-3-max",
+      "swe-2": "swe-2-high",
+      "claude-opus-5-5": "claude-opus-5-5-medium",
+      "Adaptive": "adaptive",
+      "swe-2-flash": "swe-2-flash-medium"
+    }
+  },
+  "permissions": {
+    "allow": [
+      "Exec(ls)",
+      "Exec(find)",
+      "Exec(python3)",
+      "Fetch(domain:*)"
+    ],
+    "deny": [
+      "Exec(rm -rf)"
+    ],
+    "ask": [
+      "Exec(rm)",
+      "Exec(rmdir)",
+      "Exec(unlink)",
+      "Exec(sudo)",
+      "Exec(dd)",
+      "Exec(git reset --hard)",
+      "Exec(git push --force)",
+      "Exec(git push -f)",
+      "Exec(git clean)"
+    ]
+  },
+  "respect_gitignore": false
+}
