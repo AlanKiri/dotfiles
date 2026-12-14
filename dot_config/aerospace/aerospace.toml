@@ -117,6 +117,7 @@ PATH = '/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}'
 
 # --- Fullscreen ---
 alt-enter = 'fullscreen'
+alt-backslash = 'exec-and-forget /Users/alankiri/.config/aerospace/quarter-window'
 
 # --- Window: focus (self) ---
 # See: https://nikitabobko.github.io/AeroSpace/commands#focus

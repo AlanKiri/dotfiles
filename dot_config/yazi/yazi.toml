@@ -1,6 +1,6 @@
 [opener]
 play = [
-    { run = 'mpv --vo=kitty --no-config %s', desc = "Play with mpv (kitty)", block = true },
+    { run = 'mpv --vo=kitty --vo-kitty-use-shm=yes %s', desc = "Play with mpv (kitty+shm)", block = true },
 ]
 mdview = [
     { run = 'glow -p %s1', desc = "View with glow", block = true },
@@ -13,5 +13,6 @@ enter = [
 prepend_rules = [
     { url = "*/", use = "enter" },
     { mime = "video/*", use = "play" },
+    { mime = "audio/*", use = "play" },
     { url = "*.md", use = "mdview" },
 ]

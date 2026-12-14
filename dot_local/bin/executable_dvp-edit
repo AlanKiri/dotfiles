@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Single-line text editor for dvp rename prompts.
+
+Usage: dvp-edit [initial-text]
+Prints the edited line to stdout (exit 0), or exits 1 on abort
+(esc / ctrl-c / ctrl-d / eof). Falls back to reading a plain line
+from stdin when stdin is not a tty.
+"""
+import os
+import select
+import sys
+import termios
+import tty
+
+PROMPT = "new title: "
+ESC_TIMEOUT = 0.08
+
+
+def isword(c):
+    return c.isalnum() or c == "_"
+
+
+def read_key(fd):
+    b = os.read(fd, 1)
+    if not b:
+        return ""
+    if b[0] < 0x80:
+        return chr(b[0])
+    n = 2 if b[0] < 0xE0 else 3 if b[0] < 0xF0 else 4
+    seq = b
+    while len(seq) < n:
+        seq += os.read(fd, 1)
+    return seq.decode("utf-8", "replace")
+
+
+def read_csi(fd):
+    seq = b""
+    while True:
+        b = os.read(fd, 1)
+        seq += b
+        if 0x40 <= b[0] <= 0x7E:
+            return seq.decode("latin1")
+
+
+def main():
+    old = sys.argv[1] if len(sys.argv) > 1 else ""
+    fd = sys.stdin.fileno()
+    if not os.isatty(fd):
+        sys.stdout.write(sys.stdin.readline().rstrip("\n") + "\n")
+        return 0
+
+    buf = list(old)
+    pos = len(buf)
+    kill = ""
+    aborted = False
+
+    def word_fwd(i):
+        n = len(buf)
+        while i < n and not isword(buf[i]):
+            i += 1
+        while i < n and isword(buf[i]):
+            i += 1
+        return i
+
+    def word_back(i):
+        while i > 0 and not isword(buf[i - 1]):
+            i -= 1
+        while i > 0 and isword(buf[i - 1]):
+            i -= 1
+        return i
+
+    def redraw():
+        sys.stderr.write("\r\x1b[0m" + PROMPT + "".join(buf) + "\x1b[K")
+        if pos < len(buf):
+            sys.stderr.write("\x1b[%dD" % (len(buf) - pos))
+        sys.stderr.flush()
+
+    def kill_region(start, end):
+        nonlocal kill
+        kill = "".join(buf[start:end])
+        del buf[start:end]
+
+    saved = termios.tcgetattr(fd)
+    tty.setraw(fd)
+    try:
+        sys.stderr.write("\x1b[?25h")
+        redraw()
+        while True:
+            if not select.select([fd], [], [])[0]:
+                break
+            ch = read_key(fd)
+            if ch in ("", "\x03", "\x04"):
+                aborted = True
+                break
+            if ch in ("\r", "\n"):
+                break
+            if ch == "\x1b":
+                if not select.select([fd], [], [], ESC_TIMEOUT)[0]:
+                    aborted = True
+                    break
+                nxt = read_key(fd)
+                if nxt == "[":
+                    seq = read_csi(fd)
+                    body, final = seq[:-1], seq[-1]
+                    ctrl = ";5" in body
+                    if final == "~" and body == "200":
+                        # bracketed paste: insert literally until ESC[201~
+                        while True:
+                            p = read_key(fd)
+                            if p == "":
+                                aborted = True
+                                break
+                            if p == "\x1b":
+                                if select.select([fd], [], [], ESC_TIMEOUT)[0] and read_key(fd) == "[":
+                                    if read_csi(fd) == "201~":
+                                        break
+                                aborted = True
+                                break
+                            if p in ("\r", "\n"):
+                                p = " "
+                            if ord(p) >= 0x20 and p != "\x7f":
+                                buf.insert(pos, p)
+                                pos += 1
+                        if aborted:
+                            break
+                        redraw()
+                        continue
+                    if final == "C":
+                        pos = word_fwd(pos) if ctrl else min(len(buf), pos + 1)
+                    elif final == "D":
+                        pos = word_back(pos) if ctrl else max(0, pos - 1)
+                    elif final == "H" or (final == "~" and body in ("1", "7")):
+                        pos = 0
+                    elif final == "F" or (final == "~" and body in ("4", "8")):
+                        pos = len(buf)
+                    elif final == "~" and body.startswith("3"):
+                        if pos < len(buf):
+                            kill_region(pos, pos + 1)
+                    # A/B (up/down): ignored, single-line editor
+                elif nxt == "O":
+                    b = os.read(fd, 1)
+                    if b in (b"H", b"F"):
+                        pos = 0 if b == b"H" else len(buf)
+                elif nxt == "b":
+                    pos = word_back(pos)
+                elif nxt == "f":
+                    pos = word_fwd(pos)
+                elif nxt == "d":
+                    end = word_fwd(pos)
+                    if end > pos:
+                        kill_region(pos, end)
+                elif nxt == "\x7f":
+                    start = word_back(pos)
+                    if start < pos:
+                        kill_region(start, pos)
+                        pos = start
+                # other alt combos: ignored
+            elif ch in ("\x7f", "\x08"):
+                if pos > 0:
+                    kill_region(pos - 1, pos)
+                    pos -= 1
+            elif ch == "\x01":
+                pos = 0
+            elif ch == "\x05":
+                pos = len(buf)
+            elif ch == "\x02":
+                pos = max(0, pos - 1)
+            elif ch == "\x06":
+                pos = min(len(buf), pos + 1)
+            elif ch == "\x0b":
+                if pos < len(buf):
+                    kill_region(pos, len(buf))
+            elif ch == "\x15":
+                if pos > 0:
+                    kill_region(0, pos)
+                    pos = 0
+            elif ch == "\x17":
+                start = word_back(pos)
+                if start < pos:
+                    kill_region(start, pos)
+                    pos = start
+            elif ch == "\x19" and kill:
+                buf[pos:pos] = list(kill)
+                pos += len(kill)
+            elif ord(ch) >= 0x20:
+                buf.insert(pos, ch)
+                pos += 1
+            redraw()
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        sys.stderr.write("\r\n")
+        sys.stderr.flush()
+
+    if aborted:
+        return 1
+    sys.stdout.write("".join(buf) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

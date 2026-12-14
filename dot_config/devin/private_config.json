@@ -10,11 +10,13 @@
   "agent": {
     "model": "swe-2-flash-medium",
     "preferred_family_models": {
+      "claude-opus-5-5": "claude-opus-5-5-medium",
       "glm-5-3": "glm-5-3-max",
       "swe-2": "swe-2-high",
-      "claude-opus-5-5": "claude-opus-5-5-medium",
-      "Adaptive": "adaptive",
-      "swe-2-flash": "swe-2-flash-medium"
+      "swe-2-flash": "swe-2-flash-medium",
+      "fusion": "fusion-claude-opus-5-5-medium-sidekick-swe-2-medium",
+      "swe-2-1": "swe-2-1-medium",
+      "Adaptive": "adaptive"
     }
   },
   "permissions": {
@@ -39,5 +41,6 @@
       "Exec(git clean)"
     ]
   },
-  "respect_gitignore": false
+  "respect_gitignore": false,
+  "vim_mode": false
 }

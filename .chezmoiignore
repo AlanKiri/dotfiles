@@ -6,6 +6,7 @@
 AGENTS.md
 Brewfile
 install.sh
+justfile
 macos.sh
 README.md
 tasks
@@ -16,8 +17,6 @@ tasks
 
 # Fisher-owned plugin files (fisher update manages these, not chezmoi)
 .config/fish/functions/fisher.fish
-.config/fish/functions/bass.fish
-.config/fish/functions/__bass.py
 .config/fish/functions/nvm.fish
 .config/fish/functions/_nvm_*
 .config/fish/functions/_fzf_*

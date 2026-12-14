@@ -151,4 +151,9 @@
 	"preview_tabs": {
 		"enable_preview_from_project_panel": true,
 	},
+	"indent_guides": {
+		"enabled": true,
+		"coloring": "indent_aware", // or "fixed"
+		"background_coloring": "disabled", // no shaded column highlight
+	},
 }

@@ -1,5 +1,3 @@
-if true then return {} end -- WARN: REMOVE THIS LINE TO ACTIVATE THIS FILE
-
 -- Customize Mason
 
 ---@type LazySpec
@@ -13,20 +11,25 @@ return {
       ensure_installed = {
         -- install language servers
         "lua-language-server",
+        "pyright",
+        "clangd",
 
         -- install formatters
         "stylua",
+        "black",
+        "isort",
+        "ruff",
+        "shfmt",
+        "prettierd",
 
         -- install debuggers
         "debugpy",
 
         -- install any other package
         "tree-sitter-cli",
-        -- python stuff
-        "pyright",
-        "black",
-        "isort",
-        "ruff",
+        "eslint-lsp",
+        "tailwindcss-language-server",
+        "typescript-language-server",
       },
     },
   },

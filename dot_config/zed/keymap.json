@@ -7,22 +7,10 @@
 // from the command palette.
 [
 	{
-		"context": "Workspace",
-		"bindings": {
-			// "cmd-k": "pane::ActivateNextItem",
-			// "cmd-j": "pane::ActivatePreviousItem",
-		},
-	},
-	// {
-	// 	"context": "ProjectPanel",
-	// 	"bindings": {
-	// 		"l": "project_panel::Open",
-	// 	},
-	// },
-	{
 		"context": "Editor",
 		"bindings": {
 			"alt-escape": "editor::ShowCompletions",
+			"cmd-r": ["task::Spawn", { "task_name": "Run C file" }],
 		},
 	},
 	{
@@ -30,6 +18,13 @@
 		"bindings": {
 			"cmd-right": "pane::ActivateNextItem",
 			"cmd-left": "pane::ActivatePreviousItem",
+		},
+	},
+	{
+		"context": "Pane",
+		"bindings": {
+			"ctrl-<": "pane::SwapItemLeft",
+			"ctrl->": "pane::SwapItemRight",
 		},
 	},
 ]
